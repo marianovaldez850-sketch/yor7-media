@@ -3,6 +3,7 @@ import {read,update,str,isDate} from '../lib/store.js';
 const hash=(p,s)=>scryptSync(p,s,32).toString('hex');
 const ok=(auth,p)=>auth&&p&&timingSafeEqual(Buffer.from(hash(p,auth.salt),'hex'),Buffer.from(auth.hash,'hex'));
 const safe=db=>({bookings:db.bookings,requests:db.requests,house:db.house});
+const say=f=>f.slice(8)+'/'+f.slice(5,7);
 const fail=(m,c=400)=>Object.assign(new Error(m),{code:c});
 export default async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
@@ -19,8 +20,19 @@ export default async function handler(req,res){
     }
     if(!ok(db.auth,pass)){await new Promise(r=>setTimeout(r,800));throw fail('Clave incorrecta',401)}
     if(action==='load')return res.json(safe(db));
+    const skipped=[];
     const r=await update(d=>{
-      if(action==='save'){
+      skipped.length=0;
+      if(action==='import'){
+        for(const x of (Array.isArray(data.list)?data.list:[]).slice(0,100)){
+          const b={from:str(x.from,10),name:str(x.name,80),phone:str(x.phone,30),people:'',total:str(x.total,12),paid:str(x.paid,12),note:''};
+          if(!b.name||!isDate(b.from))throw fail('Hay una línea sin nombre o sin día válido');
+          const c=d.bookings.find(y=>y.from===b.from);
+          if(c&&c.name!=='Reserva anterior'){skipped.push(say(b.from)+' ('+c.name+')');continue}
+          b.id=c?.id||Date.now().toString(36)+randomBytes(3).toString('hex');
+          d.bookings=[...d.bookings.filter(y=>y.from!==b.from),b];
+        }
+      }else if(action==='save'){
         const b={id:str(data.id,30)||Date.now().toString(36)+randomBytes(3).toString('hex'),from:str(data.from,10),name:str(data.name,80),phone:str(data.phone,30),people:str(data.people,3),total:str(data.total,12),paid:str(data.paid,12),note:str(data.note,500)};
         if(!b.name||!isDate(b.from))throw fail('Falta el nombre o el día');
         const c=d.bookings.find(x=>x.id!==b.id&&x.from===b.from);
@@ -36,6 +48,6 @@ export default async function handler(req,res){
         const w=str(data.whatsapp,20).replace(/\D/g,'');if(w.length>=10)d.house.whatsapp=w;
       }else throw fail('Acción desconocida');
     });
-    res.json(safe(r.db));
+    res.json({...safe(r.db),skipped});
   }catch(e){if(!e.code||typeof e.code!=='number')console.error(e);res.status(typeof e.code==='number'?e.code:500).json({error:typeof e.code==='number'?e.message:'No se pudo guardar. Probá de nuevo.'})}
 }

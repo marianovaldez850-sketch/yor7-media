@@ -20,9 +20,9 @@ dialog{border:0;border-radius:24px;padding:20px;width:min(540px,94vw);max-height
 <main>
 <form class="card login" id="login" hidden><h2 id="lt">Entrar</h2><p id="lp"></p><label for="pass">Clave</label><input id="pass" type="password" autocomplete="current-password"><div id="p2box"><label for="pass2">Repetí la clave</label><input id="pass2" type="password" autocomplete="new-password"></div><p class="msg" id="lerr" role="alert"></p><div class="row"><button class="btn" id="lbtn">Entrar</button></div></form>
 <section id="cal" hidden><div class="card"><div class="mon"><button id="prev" aria-label="Mes anterior">‹</button><h3 id="month"></h3><button id="nxt" aria-label="Mes siguiente">›</button></div><div class="grid" id="grid"></div><div class="key"><span><i></i>Libre</span><span><i style="background:var(--pine)"></i>Con seña</span><span><i style="background:var(--sun)"></i>Falta la seña</span></div></div>
-<div class="row"><button class="btn" id="add">+ Anotar reserva</button></div>
+<div class="row"><button class="btn" id="add">+ Anotar reserva</button><button class="btn alt" data-imp>Cargar varias juntas</button></div>
 <div class="card"><h3>Para compartir</h3><div class="row"><button class="btn alt" id="copylink">Copiar link de clientes</button><button class="btn alt" id="copyfree">Copiar fines de semana libres</button></div></div></section>
-<section id="res" hidden><h2>Pedidos de la web</h2><div id="reqs"></div><h2>Próximas reservas</h2><div id="up"></div><details><summary class="btn alt">Ver pasadas</summary><div id="past"></div></details></section>
+<section id="res" hidden><div class="row"><button class="btn alt" data-imp>Cargar varias juntas</button></div><h2>Pedidos de la web</h2><div id="reqs"></div><h2>Próximas reservas</h2><div id="up"></div><details><summary class="btn alt">Ver pasadas</summary><div id="past"></div></details></section>
 <section id="cob" hidden><h2>Cobros</h2><div class="tot"><div>Cobrado<b id="tin"></b></div><div>Falta cobrar<b id="tout"></b></div></div><div id="debt"></div></section>
 <section id="cli" hidden><h2>Clientes</h2><input id="q" type="search" placeholder="Buscar nombre o teléfono" aria-label="Buscar"><div id="clients"></div></section>
 <section id="cfg" hidden><h2>Datos y reglas</h2><form class="card" id="hf"><p>Lo que guardes acá se actualiza en la web de clientes.</p>
@@ -37,9 +37,10 @@ dialog{border:0;border-radius:24px;padding:20px;width:min(540px,94vw);max-height
 <label for="name">Nombre</label><input id="name"><label for="phone">Teléfono</label><input id="phone" type="tel"><label for="from">Día</label><input id="from" type="date"><label for="people">Personas</label><input id="people" type="number" min="1">
 <label for="total">Precio total $</label><input id="total" type="number" min="0"><label for="paid">Ya pagó $</label><input id="paid" type="number" min="0"><label for="note">Notas</label><textarea id="note" rows="2"></textarea>
 <p class="msg" id="err" role="alert"></p><div class="row"><button class="btn" id="save">Guardar</button><button type="button" class="btn alt" id="close">Cerrar</button><button type="button" class="btn alt" id="del" style="color:var(--bad);border-color:var(--bad)">Borrar</button></div></form></dialog>
+<dialog id="idlg"><form id="if"><h2>Cargar varias</h2><p>Una reserva por renglón: día, nombre, teléfono y lo que pagó.<br>Ejemplo: 14/03 Ana 3415550000 pago $40.000<br>Si pagó todo: <strong>pago completo</strong>.</p><label for="itext">Pegá la lista</label><textarea id="itext" rows="11"></textarea><p class="msg" id="ierr" role="alert"></p><div class="row"><button class="btn" id="isave">Guardar todo</button><button type="button" class="btn alt" id="iclose">Cerrar</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
 <script type="module">
-import {$,esc,M,today,say,cap,cash,calendar,step} from './comun.js';
+import {$,esc,M,today,say,cap,cash,calendar,step,parseList} from './comun.js';
 const F=['name','phone','from','people','total','paid','note'],H=['price','max','address','in','out','whatsapp','rules'];
 let clave='',db=null,edit=null,reqId=null,setup=false,ym=today().slice(0,7).split('-').map(Number);
 try{clave=localStorage.getItem('clave')||''}catch{}
@@ -82,6 +83,12 @@ document.querySelector('main').addEventListener('click',async e=>{const b=e.targ
  if(s.x&&confirm('¿Descartar este pedido?'))run('delRequest',{id:s.x},'Pedido descartado.');
  if(s.p){const r=db.bookings.find(x=>x.id===s.p);if(confirm(`¿Anotar que ${r.name} pagó todo?`))run('save',{...r,paid:r.total},'Anotado: pagó todo.')}});
 $('add').onclick=()=>open(null);
+document.querySelectorAll('[data-imp]').forEach(b=>b.onclick=()=>{$('ierr').textContent='';$('idlg').showModal()});
+$('iclose').onclick=()=>$('idlg').close();
+$('if').onsubmit=async e=>{e.preventDefault();const{list,bad}=parseList($('itext').value,today(),db.house.price);
+ if(bad.length)return $('ierr').textContent='No entendí: '+bad.join(' | ');
+ if(!list.length)return $('ierr').textContent='Pegá la lista primero.';
+ $('isave').disabled=true;try{const d=await api('import',{list});db=d;$('idlg').close();$('itext').value='';draw();show('res');toast(`${list.length-d.skipped.length} reservas cargadas.`+(d.skipped.length?' Ya estaban ocupados: '+d.skipped.join(', '):''))}catch(x){$('ierr').textContent=x.message}$('isave').disabled=false};
 $('prev').onclick=()=>{ym=step(ym,-1);draw()};$('nxt').onclick=()=>{ym=step(ym,1);draw()};$('q').oninput=draw;
 $('nav').onclick=e=>{const t=e.target.dataset.t;if(t)show(t)};
 $('hf').onsubmit=async e=>{e.preventDefault();if(await run('house',Object.fromEntries(H.map(k=>[k,$('h'+k).value])),'Guardado. La web ya está actualizada.'))fill()};
