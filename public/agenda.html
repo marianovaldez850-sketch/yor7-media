@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
-<title>Agenda del quincho</title><meta name="theme-color" content="#163c30"><meta name="apple-mobile-web-app-title" content="Agenda">
+<title>Agenda Los Nonos</title><meta name="theme-color" content="#163c30"><meta name="apple-mobile-web-app-title" content="Agenda">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Marcellus&display=swap"><link rel="stylesheet" href="base.css">
 <style>
 body{background:var(--sand);padding-bottom:96px}header{background:var(--pine);color:#fff;padding:26px 20px 30px;border-radius:0 0 28px 28px}header h1{font-size:34px}header p{margin:8px 0 0;opacity:.85}
@@ -14,19 +14,19 @@ nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-b
 nav button{border:0;background:none;border-radius:999px;min-height:50px;font:600 13px Figtree,system-ui,sans-serif;color:var(--soft);padding:0}nav button[aria-current=true]{background:var(--pine);color:#fff}
 dialog{border:0;border-radius:24px;padding:20px;width:min(540px,94vw);max-height:90dvh;background:var(--cream);color:var(--ink)}dialog::backdrop{background:rgba(5,18,14,.7)}
 #toast{position:fixed;left:20px;right:20px;bottom:90px;max-width:560px;margin:auto;background:var(--ink);color:#fff;border-radius:14px;padding:13px 16px;z-index:5;text-align:center}
-.msg{color:var(--bad);font-weight:700}.login{max-width:420px;margin:30px auto}
+.bar{height:8px;border-radius:9px;background:var(--sun);overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:var(--pine2)}.msg{color:var(--bad);font-weight:700}.login{max-width:420px;margin:30px auto}
 </style></head><body>
-<header><h1>Agenda del quincho</h1><p id="next">Abriendo…</p></header>
+<header><h1 id="title">Los Nonos</h1><p id="next">Abriendo…</p></header>
 <main>
 <form class="card login" id="login" hidden><h2 id="lt">Entrar</h2><p id="lp"></p><label for="pass">Clave</label><input id="pass" type="password" autocomplete="current-password"><div id="p2box"><label for="pass2">Repetí la clave</label><input id="pass2" type="password" autocomplete="new-password"></div><p class="msg" id="lerr" role="alert"></p><div class="row"><button class="btn" id="lbtn">Entrar</button></div></form>
 <section id="cal" hidden><div class="card"><div class="mon"><button id="prev" aria-label="Mes anterior">‹</button><h3 id="month"></h3><button id="nxt" aria-label="Mes siguiente">›</button></div><div class="grid" id="grid"></div><div class="key"><span><i></i>Libre</span><span><i style="background:var(--pine)"></i>Con seña</span><span><i style="background:var(--sun)"></i>Falta la seña</span></div></div>
 <div class="row"><button class="btn" id="add">+ Anotar reserva</button><button class="btn alt" data-imp>Cargar varias juntas</button></div>
 <div class="card"><h3>Para compartir</h3><div class="row"><button class="btn alt" id="copylink">Copiar link de clientes</button><button class="btn alt" id="copyfree">Copiar fines de semana libres</button></div></div></section>
 <section id="res" hidden><div class="row"><button class="btn alt" data-imp>Cargar varias juntas</button></div><h2>Pedidos de la web</h2><div id="reqs"></div><h2>Próximas reservas</h2><div id="up"></div><details><summary class="btn alt">Ver pasadas</summary><div id="past"></div></details></section>
-<section id="cob" hidden><h2>Cobros</h2><div class="tot"><div>Cobrado<b id="tin"></b></div><div>Falta cobrar<b id="tout"></b></div></div><div id="debt"></div></section>
+<section id="cob" hidden><h2>Cobros</h2><div class="tot"><div>Cobrado<b id="tin"></b></div><div>Falta cobrar<b id="tout"></b></div></div><h2 id="dh"></h2><div id="debt"></div></section>
 <section id="cli" hidden><h2>Clientes</h2><input id="q" type="search" placeholder="Buscar nombre o teléfono" aria-label="Buscar"><div id="clients"></div></section>
 <section id="cfg" hidden><h2>Datos y reglas</h2><form class="card" id="hf"><p>Lo que guardes acá se actualiza en la web de clientes.</p>
-<label for="hprice">Precio por día $</label><input id="hprice" type="number" min="0"><label for="hmax">Máximo de personas</label><input id="hmax" type="number" min="1">
+<label for="hname">Nombre del lugar</label><input id="hname" maxlength="40"><label for="hprice">Precio por día $</label><input id="hprice" type="number" min="0"><label for="hmax">Máximo de personas</label><input id="hmax" type="number" min="1">
 <label for="haddress">Dirección</label><input id="haddress"><label for="hin">Llegada</label><input id="hin" type="time"><label for="hout">Salida</label><input id="hout" type="time">
 <label for="hwhatsapp">WhatsApp que recibe pedidos (con 549)</label><input id="hwhatsapp" type="tel"><label for="hrules">Reglas (una por renglón)</label><textarea id="hrules" rows="12"></textarea>
 <div class="row"><button class="btn">Guardar</button><button type="button" class="btn alt" id="copyrules">Copiar reglas</button><button type="button" class="btn alt" id="out">Salir</button></div></form></section>
@@ -41,7 +41,7 @@ dialog{border:0;border-radius:24px;padding:20px;width:min(540px,94vw);max-height
 <div id="toast" role="status" hidden></div>
 <script type="module">
 import {$,esc,M,today,say,cap,cash,calendar,step,parseList} from './comun.js';
-const F=['name','phone','from','people','total','paid','note'],H=['price','max','address','in','out','whatsapp','rules'];
+const F=['name','phone','from','people','total','paid','note'],H=['name','price','max','address','in','out','whatsapp','rules'];
 let clave='',db=null,edit=null,reqId=null,setup=false,ym=today().slice(0,7).split('-').map(Number);
 try{clave=localStorage.getItem('clave')||''}catch{}
 const keep=v=>{try{v?localStorage.setItem('clave',v):localStorage.removeItem('clave')}catch{}};
@@ -52,8 +52,11 @@ const owes=b=>Math.max(0,(+b.total||0)-(+b.paid||0));
 const wa=(ph,text)=>{let n=String(ph||'').replace(/\D/g,'').replace(/^54/,'').replace(/^9(?=\d{10}$)/,'').replace(/^0/,'');return'https://wa.me/'+(n.length===10?'549'+n:'')+'?text='+encodeURIComponent(text)};
 const rules=()=>`*Reglas del quincho*\nMáximo: ${db.house.max} personas\n`+db.house.rules.split('\n').filter(x=>x.trim()).map(x=>'• '+x).join('\n');
 const confirmMsg=b=>[`Hola ${b.name}! Datos de tu reserva:`,`Día: ${say(b.from)}`,`Horario: ${db.house.in} a ${db.house.out}`,b.people&&'Personas: '+b.people,+b.total&&'Total: '+cash(b.total),+b.paid&&'Ya pagaste: '+cash(b.paid),+b.total&&'Resta: '+cash(owes(b)),'Dirección: '+db.house.address,'',rules()].filter(x=>x||x==='').join('\n');
-const card=b=>`<div class="card item" style="margin-bottom:12px"><h3>${esc(b.name)}</h3><p>${cap(say(b.from))} ${esc(b.from.slice(0,4))}${b.people?` · ${esc(b.people)} personas`:''}</p><p><strong>${+b.total?(owes(b)?'Debe '+cash(owes(b))+' de '+cash(b.total):'Pagado '+cash(b.total)):'Sin precio anotado'}</strong>${+b.paid?'':' · Falta la seña'}</p>${b.phone?`<p>Tel. ${esc(b.phone)}</p>`:''}${b.note?`<p style="color:var(--soft)">${esc(b.note)}</p>`:''}<div class="row">${b.phone?`<a class="btn" target="_blank" rel="noopener" href="${esc(wa(b.phone,confirmMsg(b)))}">Mandar datos</a>`:''}<button class="btn alt" data-e="${esc(b.id)}">Ver o cambiar</button>${owes(b)?`<button class="btn alt" data-p="${esc(b.id)}">Pagó todo</button>`:''}</div></div>`;
+const card=b=>`<div class="card item" style="margin-bottom:12px"><h3>${esc(b.name)}</h3><p>${cap(say(b.from))} ${esc(b.from.slice(0,4))}${b.people?` · ${esc(b.people)} personas`:''}</p><p><strong>${+b.total?(owes(b)?'Debe '+cash(owes(b))+' de '+cash(b.total):'Pagado '+cash(b.total)):'Sin precio anotado'}</strong>${+b.paid?'':' · Falta la seña'}</p>${b.phone?`<p>Tel. ${esc(b.phone)}</p>`:''}${b.note?`<p style="color:var(--soft)">${esc(b.note)}</p>`:''}<div class="row">${b.phone?`<a class="btn" target="_blank" rel="noopener" href="${esc(wa(b.phone,confirmMsg(b)))}">Mandar datos y reglas</a>`:''}<button class="btn alt" data-e="${esc(b.id)}">Ver o cambiar</button>${owes(b)?`<button class="btn alt" data-p="${esc(b.id)}">Pagó todo</button>`:''}</div></div>`;
 const reqCard=r=>`<div class="card item" style="margin-bottom:12px;border:2px solid var(--sun)"><h3>${esc(r.name)}</h3><p>${cap(say(r.from))} · ${esc(r.people)} personas</p><p>Tel. ${esc(r.phone)}</p>${r.note?`<p>${esc(r.note)}</p>`:''}${db.bookings.some(b=>b.from===r.from)?'<p class="msg">Ese día ya está ocupado.</p>':''}<div class="row"><button class="btn" data-a="${esc(r.id)}">Anotar reserva</button><a class="btn alt" target="_blank" rel="noopener" href="${esc(wa(r.phone,`Hola ${r.name}! Recibí tu pedido para el ${say(r.from)}.`))}">WhatsApp</a><button class="btn alt" data-x="${esc(r.id)}">Descartar</button></div></div>`;
+const money=n=>'$ '+(+n||0).toLocaleString('es-AR');
+const remind=b=>`Hola ${b.name}! Te recuerdo que del alquiler del ${say(b.from)} ${+b.paid?`ya pagaste ${money(b.paid)} y `:''}resta pagar ${money(owes(b))}. Gracias!`;
+const debtCard=b=>`<div class="card item" style="margin-bottom:12px"><h3>${esc(b.name)}</h3><p>${cap(say(b.from))} de ${esc(b.from.slice(0,4))}</p><div class="bar"><i style="width:${Math.min(100,100*(+b.paid||0)/b.total)}%"></i></div><p>Precio ${money(b.total)}. Pagó <strong>${money(b.paid)}</strong>, debe <strong>${money(owes(b))}</strong></p><div class="row"><button class="btn" data-pay="${esc(b.id)}">Anotar un pago</button><button class="btn alt" data-p="${esc(b.id)}">Pagó todo</button>${b.phone?`<a class="btn alt" target="_blank" rel="noopener" href="${esc(wa(b.phone,remind(b)))}">Recordarle por WhatsApp</a>`:''}</div></div>`;
 const empty=t=>`<div class="card">${t}</div>`;
 function draw(){const t=today(),s=[...db.bookings].sort((a,b)=>a.from<b.from?-1:1),up=s.filter(b=>b.from>=t);
  $('month').textContent=cap(M[ym[1]-1])+' '+ym[0];
@@ -61,10 +64,10 @@ function draw(){const t=today(),s=[...db.bookings].sort((a,b)=>a.from<b.from?-1:
  $('next').textContent=(db.requests.length?`${db.requests.length} pedido(s) nuevo(s) · `:'')+(up[0]?`Próxima: ${up[0].name}, ${say(up[0].from)}`:'No hay reservas próximas');
  $('reqs').innerHTML=db.requests.map(reqCard).join('')||empty('No hay pedidos nuevos.');
  $('up').innerHTML=up.map(card).join('')||empty('Todavía no hay reservas.');$('past').innerHTML=s.filter(b=>b.from<t).reverse().map(card).join('')||empty('No hay pasadas.');
- $('tin').textContent=cash(s.reduce((a,b)=>a+(+b.paid||0),0));$('tout').textContent=cash(s.reduce((a,b)=>a+owes(b),0));$('debt').innerHTML=s.filter(owes).map(card).join('')||empty('Nadie te debe.');
+ $('tin').textContent=cash(s.reduce((a,b)=>a+(+b.paid||0),0));$('tout').textContent=cash(s.reduce((a,b)=>a+owes(b),0));const debt=s.filter(owes);$('dh').textContent=`No pagaron todo (${debt.length})`;$('debt').innerHTML=debt.map(debtCard).join('')||empty('Nadie te debe.');
  const m=new Map;s.filter(b=>b.phone).forEach(b=>{const k=b.phone.replace(/\D/g,'').slice(-10),c=m.get(k)||{n:0};m.set(k,{name:b.name,phone:b.phone,n:c.n+1,last:b.from})});
  const q=$('q').value.toLowerCase();$('clients').innerHTML=[...m.values()].filter(c=>(c.name+c.phone).toLowerCase().includes(q)).map(c=>`<div class="card item" style="margin-top:12px"><h3>${esc(c.name)}</h3><p>Tel. ${esc(c.phone)}</p><p>${c.n} reserva(s), última el ${say(c.last)}</p><div class="row"><a class="btn alt" target="_blank" rel="noopener" href="${esc(wa(c.phone,'Hola '+c.name+'!'))}">WhatsApp</a></div></div>`).join('')||empty('Se arma sola con cada reserva que tenga teléfono.')}
-const fill=()=>H.forEach(k=>$('h'+k).value=db.house[k]);
+const fill=()=>{H.forEach(k=>$('h'+k).value=db.house[k]);$('title').textContent=db.house.name};
 const show=t=>{for(const s of['cal','res','cob','cli','cfg'])$(s).hidden=s!==t;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===t));scrollTo(0,0)};
 function enter(d){db=d;$('login').hidden=true;$('nav').hidden=false;fill();show(d.requests.length?'res':'cal');draw()}
 function login(msg){$('nav').hidden=true;for(const s of['cal','res','cob','cli','cfg'])$(s).hidden=true;$('login').hidden=false;$('p2box').hidden=!setup;$('lt').textContent=setup?'Creá tu clave':'Entrar';$('lp').textContent=setup?'Es la primera vez. Elegí una clave de 8 caracteres o más y anotala: solo vos vas a poder ver la agenda.':'';$('lbtn').textContent=setup?'Crear clave':'Entrar';$('next').textContent='Privado del dueño';$('lerr').textContent=msg||''}
@@ -78,6 +81,7 @@ $('close').onclick=()=>$('dlg').close();
 $('paste').oninput=()=>{const t=$('paste').value.replace(/\*/g,''),g=k=>(t.match(new RegExp('(?:^|\\n)\\s*'+k+':\\s*(.+)','i'))||[])[1]?.trim(),m=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(g('D[ií]a')||'');const v={name:g('Nombre'),phone:g('Tel[eé]fono'),people:(g('Personas')||'').replace(/\D/g,''),note:g('Mensaje'),from:m&&`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`};for(const k in v)if(v[k])$(k).value=v[k]};
 document.querySelector('main').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!db)return;const s=b.dataset;
  if(s.d){const r=db.bookings.find(x=>x.from===s.d);r?open(r):open(null,{from:s.d})}
+ if(s.pay){const r=db.bookings.find(x=>x.id===s.pay),t=prompt(`¿Cuánto pagó ${r.name} ahora? Debe ${money(owes(r))}`);if(t!==null){const n=+t.replace(/[$.\s]/g,'');if(!(n>0)||n>owes(r))toast('Poné un monto entre 1 y '+owes(r));else run('save',{...r,paid:String((+r.paid||0)+n)},'Pago anotado.')}}
  if(s.e)open(db.bookings.find(x=>x.id===s.e));
  if(s.a){const r=db.requests.find(x=>x.id===s.a);open(null,{name:r.name,phone:r.phone,from:r.from,people:r.people,note:r.note,requestId:r.id})}
  if(s.x&&confirm('¿Descartar este pedido?'))run('delRequest',{id:s.x},'Pedido descartado.');
